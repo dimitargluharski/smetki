@@ -4,20 +4,21 @@
 
 const KEY = 'smetki-v1';
 const KINDS = {
-  power: ['Ток', 'M13 3L5 14h6l-1 7 8-11h-6z'],
-  water: ['Вода', 'M12 3.5c3.5 4.2 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 2.5-6.300 6-10.500z'],
-  heat: ['Парно', 'M5 7v12M9.700 7v12M14.300 7v12M19 7v12M3 10h18M3 16h18'],
-  gas: ['Газ', 'M12 3c1 4 5 5.500 5 11a5 5 0 0 1-10 0c0-2.500 1.500-3.500 2-5.500 1.500.8 2 2 2 3 1-2 1.500-5 1-8.500z'],
-  net: ['Интернет', 'M3 9.500a13 13 0 0 1 18 0M6.500 13a8 8 0 0 1 11 0M10 16.500a3 3 0 0 1 4 0M12 20v.01'],
-  phone: ['Телефон', 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2'],
-  home: ['Вход', 'M4 21V10l8-6 8 6v11zM10 21v-6h4v6'],
-  guard: ['Охрана', 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4'],
-  tax: ['Данъци', 'M4 20h16M5 9h14L12 4zM7 9v8M12 9v8M17 9v8']
+  power: ['Ток', 'M13 3L5 14h6l-1 7 8-11h-6z', '#f2b705'],
+  water: ['Вода', 'M12 3.5c3.5 4.2 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 2.5-6.300 6-10.500z', '#2a72c8'],
+  heat: ['Парно', 'M5 7v12M9.700 7v12M14.300 7v12M19 7v12M3 10h18M3 16h18', '#d1402b'],
+  gas: ['Газ', 'M12 3c1 4 5 5.500 5 11a5 5 0 0 1-10 0c0-2.500 1.500-3.500 2-5.500 1.500.8 2 2 2 3 1-2 1.500-5 1-8.500z', '#b45309'],
+  net: ['Интернет', 'M3 9.500a13 13 0 0 1 18 0M6.500 13a8 8 0 0 1 11 0M10 16.500a3 3 0 0 1 4 0M12 20v.01', '#7a4bb8'],
+  phone: ['Телефон', 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2', '#0a7f80'],
+  home: ['Вход', 'M4 21V10l8-6 8 6v11zM10 21v-6h4v6', '#56607a'],
+  guard: ['Охрана', 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4', '#3f51b5'],
+  tax: ['Данъци', 'M4 20h16M5 9h14L12 4zM7 9v8M12 9v8M17 9v8', '#a0366f']
 };
-const TABS = [
+const TABS = [ // „+“ стои след втория раздел
   ['home', 'Сметки', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'],
   ['hist', 'История', 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z'],
-  ['acc', 'Партиди', 'M4 6h.01M4 12h.01M4 18h.01M9 6h11M9 12h11M9 18h11']
+  ['acc', 'Партиди', 'M4 6h.01M4 12h.01M4 18h.01M9 6h11M9 12h11M9 18h11'],
+  ['more', 'Още', 'M5 12h.01M12 12h.01M19 12h.01']
 ];
 const MONTHS = ['януари', 'февруари', 'март', 'април', 'май', 'юни', 'юли', 'август', 'септември', 'октомври', 'ноември', 'декември'];
 
@@ -33,7 +34,8 @@ const total = (xs) => xs.reduce((a, x) => a + x, 0);
 const many = (n, one, more) => n + ' ' + (n === 1 ? one : more);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const svg = (d, cls = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" class="${cls}"><path d="${d}"/></svg>`;
-const icon = (kind, cls) => svg(KINDS[kind][1], cls);
+const icon = (kind) => `<span class="badge ${kind}" style="background:${KINDS[kind][2]}">${svg(KINDS[kind][1])}</span>`;
+const meter = (kind, pct) => `<span class="meter"><i style="width:${pct}%;background:${KINDS[kind][2]}"></i></span>`;
 const BACK = `<button class="back" data-a="back" data-k="back" aria-label="Назад">${svg('M15 5l-7 7 7 7')}</button>`;
 
 /* ---------- данни ---------- */
@@ -106,23 +108,25 @@ function dueText(a) {
 }
 const screens = {
   home() {
-    const due = dueList(), sel = picked(), late = due.filter((a) => daysLeft(a.bill.due) < 0).length;
-    const sub = due.length ? many(due.length, 'сметка', 'сметки') + (late ? ', ' + many(late, 'просрочена', 'просрочени') : '') : 'Няма светещи прозорци.';
-    return `<div class="home"><header class="top">
-      <h1>${due.length ? 'За плащане' : data.accounts.length ? 'Всичко е платено' : 'Още няма партиди'}</h1>
-      <div class="big">${eur(amount(due))}</div><p>${sub}</p>
-      <div class="roof"></div><div class="wall">
-      ${data.accounts.map((a) => `<button class="${unpaid(a) ? 'lit' : ''}" data-a="open" data-v="${a.id}" data-k="w${a.id}" aria-label="${esc(a.name)}, ${unpaid(a) ? 'за плащане ' + eur(a.bill.amt) : 'няма за плащане'}">${icon(a.kind)}${KINDS[a.kind][0]}</button>`).join('')}
-      <button class="plus" data-a="add" data-k="plus" aria-label="Добави партида">${svg('M12 5v14M5 12h14')}Добави</button></div></header>
-      <div class="list"><section>${due.length ? `
-        <div class="head"><h2>По срок</h2><button class="link" data-a="all" data-k="all">${sel.length === due.length ? 'Махни всички' : 'Избери всички'}</button></div>
-        ${due.map((a) => `<div class="row"><label><input type="checkbox" data-c="pick" data-v="${a.id}" data-k="c${a.id}" ${data.off[a.id] ? '' : 'checked'} aria-label="Избери ${esc(a.name)}"></label>
-          <button data-a="open" data-v="${a.id}" data-k="r${a.id}"><span class="grow"><b>${esc(a.name)}</b><small class="${daysLeft(a.bill.due) < 0 ? 'bad' : ''}">${dueText(a)}</small></span><span class="sum">${eur(a.bill.amt)}</span>${svg('M9 5l7 7-7 7', 'go')}</button></div>`).join('')}
-        <p class="note" style="margin-top:14px">Демонстрация. Приложението не превежда пари.</p>`
-      : `<div class="head"><h2>${data.accounts.length ? 'Нямаш сметки за плащане' : 'Добави първата си партида'}</h2></div>
-        <p class="note">${data.accounts.length ? 'Отвори партида, за да въведеш следващата сметка.' : 'Избери вида, после въведи сумата и срока.'}</p>`}</section>
-      ${due.length ? `<div class="bar"><button class="btn" data-a="payPicked" data-k="pay" ${sel.length ? '' : 'disabled'}>${sel.length ? 'Плати ' + many(sel.length, 'сметка', 'сметки') + ', ' + eur(amount(sel)) : 'Избери сметка за плащане'}</button></div>` : ''}
-      </div></div>`;
+    const due = dueList(), sel = picked(), rest = data.accounts.filter((a) => !unpaid(a));
+    const month = shift(0).slice(0, 7), name = MONTHS[+month.slice(5) - 1];
+    const paid = total(data.hist.filter((h) => h.on.startsWith(month)).map((h) => h.amt)), left = amount(due);
+    const pct = paid + left ? Math.floor(paid / (paid + left) * 100) : 0;
+    const share = (a) => Math.max(2, Math.round(a.bill.amt / left * 100));
+    return `<div class="page home"><h1>Сметки</h1><p class="note">${name[0].toUpperCase() + name.slice(1)} ${month.slice(0, 4)}</p>
+      <section class="card overview">
+        <div><small>Платени</small><strong>${eur(paid)}</strong><small>този месец</small></div>
+        <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="on" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="${pct} 100"/></svg><p><b>${pct}%</b>платено</p></div>
+        <div class="right"><small>Остават</small><strong class="teal">${eur(left)}</strong><small>${many(due.length, 'сметка', 'сметки')}</small></div>
+      </section>
+      ${due.length ? `<div class="head"><h2>За плащане</h2><button class="link" data-a="all" data-k="all">${sel.length === due.length ? 'Махни всички' : 'Избери всички'}</button></div>
+      <section class="card">${due.map((a) => `<div class="row"><label><input type="checkbox" data-c="pick" data-v="${a.id}" data-k="c${a.id}" ${data.off[a.id] ? '' : 'checked'} aria-label="Избери ${esc(a.name)}"></label>
+        <button data-a="open" data-v="${a.id}" data-k="r${a.id}">${icon(a.kind)}<span class="grow"><span class="line"><b>${esc(a.name)}</b><span class="sum">${eur(a.bill.amt)}</span></span>${meter(a.kind, share(a))}<small class="${daysLeft(a.bill.due) < 0 ? 'bad' : ''}">${dueText(a)}</small></span></button></div>`).join('')}</section>
+      <p class="note">Лентата показва дела от общата сума. Демонстрация: приложението не превежда пари.</p>` : ''}
+      ${rest.length ? `<div class="head"><h2>Без задължения</h2></div><section class="card">${rest.map((a) => `<div class="row"><button data-a="open" data-v="${a.id}" data-k="r${a.id}">${icon(a.kind)}<span class="grow"><b>${esc(a.name)}</b><small>${a.bill ? 'Платена на ' + niceDate(a.bill.paid) : 'Още няма въведена сметка'}</small></span>${svg('M9 5l7 7-7 7', 'go')}</button></div>`).join('')}</section>` : ''}
+      ${data.accounts.length ? '' : '<section class="card empty"><h2>Добави първата си партида</h2><p class="note">Избери вида, после въведи сумата и срока.</p><button class="btn" data-a="add" data-k="add">Добави партида</button></section>'}
+    </div>
+    ${due.length ? `<div class="bar"><button class="btn" data-a="payPicked" data-k="pay" ${sel.length ? '' : 'disabled'}>${sel.length ? 'Плати ' + many(sel.length, 'сметка', 'сметки') + ', ' + eur(amount(sel)) : 'Избери сметка за плащане'}</button></div>` : ''}`;
   },
 
   bill() {
@@ -132,11 +136,11 @@ const screens = {
     const bars = [...a.past, ...(b ? [b] : [])].slice(-6);
     const top = Math.max(1, ...bars.map((x) => x.amt));
     const status = !b ? 'Още няма въведена сметка' : b.paid ? 'Платена на ' + niceDate(b.paid) : dueText(a);
-    return `<header class="hero">${BACK}<h1>${esc(a.name)}</h1><div class="big">${eur(b ? b.amt : 0)}</div><p>${status}</p></header>
-    <div class="page">
-      ${bars.length > 1 ? `<section><h2>По месеци</h2><div class="bars">${bars.map((x) => `<div><b>${Math.round(x.amt / 100)}</b><i style="height:${Math.max(2, Math.round(x.amt / top * 96))}px"></i>${MONTHS[day(x.due).getMonth()].slice(0, 3)}</div>`).join('')}</div><p class="note" style="margin-top:8px">Стойности в евро</p></section>` : ''}
-      ${b && b.lines && b.lines.length ? `<section><h2>Какво плащаш</h2>${b.lines.map(([l, c]) => `<div class="pair"><span>${esc(l)}</span><span class="sum">${eur(c)}</span></div>`).join('')}</section>` : ''}
-      <label class="auto"><span class="grow"><b>Автоматично плащане</b><small>Само отбелязва партидата. В тази версия нищо не се плаща само.</small></span><input type="checkbox" data-c="auto" data-v="${a.id}" data-k="auto" ${a.auto ? 'checked' : ''}></label>
+    return `<div class="page">${BACK}
+      <header class="card hero">${icon(a.kind)}<div class="grow"><h1>${esc(a.name)}</h1><div class="big">${eur(b ? b.amt : 0)}</div><p class="${unpaid(a) && daysLeft(b.due) < 0 ? 'bad' : 'note'}">${status}</p></div></header>
+      ${bars.length > 1 ? `<section class="card"><h2>По месеци</h2><div class="bars">${bars.map((x) => `<div><b>${Math.round(x.amt / 100)}</b><i style="height:${Math.max(2, Math.round(x.amt / top * 96))}px;background:${KINDS[a.kind][2]}"></i>${MONTHS[day(x.due).getMonth()].slice(0, 3)}</div>`).join('')}</div><p class="note" style="margin-top:8px">Стойности в евро</p></section>` : ''}
+      ${b && b.lines && b.lines.length ? `<section class="card"><h2>Какво плащаш</h2>${b.lines.map(([l, c]) => `<div class="pair"><span>${esc(l)}</span><span class="sum">${eur(c)}</span></div>`).join('')}</section>` : ''}
+      <label class="card auto"><span class="grow"><b>Автоматично плащане</b><small>Само отбелязва партидата. В тази версия нищо не се плаща само.</small></span><input type="checkbox" data-c="auto" data-v="${a.id}" data-k="auto" ${a.auto ? 'checked' : ''}></label>
       ${a.client ? `<p class="note">Клиентски номер ${esc(a.client)}</p>` : ''}
       <div class="actions"><button class="link" data-a="edit" data-v="${a.id}" data-k="edit">${unpaid(a) ? 'Промени сумата или срока' : 'Въведи нова сметка'}</button><button class="link bad" data-a="remove" data-v="${a.id}" data-k="rm">Премахни партидата</button></div>
     </div>
@@ -149,8 +153,8 @@ const screens = {
     const sum = amount(cart), short = data.method === 'bank' && sum > data.balance;
     const opt = (id, name, sub) => `<label class="opt"><input type="radio" name="method" data-c="method" data-v="${id}" data-k="m${id}" ${data.method === id ? 'checked' : ''} ${busy ? 'disabled' : ''}><span><b>${name}</b><small>${sub}</small></span></label>`;
     return `<div class="page">${BACK}<h1>Преглед на плащането</h1>
-      <div>${cart.map((a) => `<div class="pair"><span class="grow">${esc(a.name)}</span><span class="sum">${eur(a.bill.amt)}</span></div>`).join('')}</div>
-      <div class="total"><span>Общо</span><span>${eur(sum)}</span></div>
+      <section class="card">${cart.map((a) => `<div class="pair"><span class="grow">${esc(a.name)}</span><span class="sum">${eur(a.bill.amt)}</span></div>`).join('')}
+      <div class="total"><span>Общо</span><span>${eur(sum)}</span></div></section>
       <h2>Плати с</h2>${opt('card', 'Примерна карта', 'Завършва на 4821')}${opt('bank', 'Примерна сметка', 'Налични ' + eur(data.balance))}
       ${short ? '<p class="bad" role="alert">Наличността не стига. Избери картата или махни някоя сметка.</p>' : ''}
       <p class="note">Демонстрация. Пари няма да бъдат преведени.</p></div>
@@ -171,27 +175,32 @@ const screens = {
     [...data.hist].sort((a, b) => b.on.localeCompare(a.on)).forEach((h) => (groups[h.on.slice(0, 7)] ||= []).push(h));
     return `<div class="page"><h1>История</h1>${Object.entries(groups).map(([ym, xs]) => {
       const name = MONTHS[+ym.slice(5) - 1];
-      return `<section class="month"><div class="pair"><h2>${name[0].toUpperCase() + name.slice(1)} ${ym.slice(0, 4)}</h2><span>${eur(total(xs.map((x) => x.amt)))}</span></div>
-      ${xs.map((h) => `<div class="row"><div class="item">${icon(h.kind, 'mark')}<span class="grow"><b>${esc(h.name)}</b><small>${niceDate(h.on)}</small></span><span class="sum">${eur(h.amt)}</span></div></div>`).join('')}</section>`;
+      return `<section class="card month"><div class="pair"><h2>${name[0].toUpperCase() + name.slice(1)} ${ym.slice(0, 4)}</h2><span>${eur(total(xs.map((x) => x.amt)))}</span></div>
+      ${xs.map((h) => `<div class="row"><div class="item">${icon(h.kind)}<span class="grow"><b>${esc(h.name)}</b><small>${niceDate(h.on)}</small></span><span class="sum">${eur(h.amt)}</span></div></div>`).join('')}</section>`;
     }).join('') || '<p class="note">Платените сметки ще се подреждат тук по месеци.</p>'}</div>`;
   },
 
   acc() {
+    return `<div class="page"><h1>Партиди</h1>
+      <section class="card">${data.accounts.map((a) => `<div class="row"><button data-a="open" data-v="${a.id}" data-k="r${a.id}">${icon(a.kind)}<span class="grow"><b>${esc(a.name)}</b><small>${a.client ? '№ ' + esc(a.client) : KINDS[a.kind][0]}${a.auto ? ', автоматично' : ''}</small></span>${svg('M9 5l7 7-7 7', 'go')}</button></div>`).join('') || '<p class="note">Още няма добавени партиди.</p>'}</section>
+      <button class="btn line" data-a="add" data-k="add">Добави партида</button></div>`;
+  },
+
+  more() {
     const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     const ios = /iPhone|iPad/.test(navigator.userAgent);
-    return `<div class="page"><h1>Партиди</h1>
-      <div>${data.accounts.map((a) => `<div class="row"><button data-a="open" data-v="${a.id}" data-k="r${a.id}">${icon(a.kind, 'mark')}<span class="grow"><b>${esc(a.name)}</b><small>${a.client ? '№ ' + esc(a.client) : KINDS[a.kind][0]}${a.auto ? ', автоматично' : ''}</small></span>${svg('M9 5l7 7-7 7', 'go')}</button></div>`).join('') || '<p class="note">Още няма добавени партиди.</p>'}</div>
-      <button class="btn line" data-a="add" data-k="add">Добави партида</button>
-      <h2 style="margin-top:16px">Приложението</h2>
-      ${standalone ? '' : installer ? '<button class="btn" data-a="install" data-k="inst">Инсталирай на това устройство</button>'
+    return `<div class="page"><h1>Още</h1>
+      <section class="card stack"><h2>Инсталиране</h2>
+      ${standalone ? '<p class="note">Приложението е инсталирано.</p>' : installer ? '<button class="btn" data-a="install" data-k="inst">Инсталирай на това устройство</button>'
         : `<p class="note">${ios ? 'За икона на началния екран: Safari, бутон „Споделяне“, после „Към началния екран“.' : 'Инсталира се от менюто на Edge или Chrome, а на Mac и от Safari: „Файл“, „Добавяне в Dock“.'}</p>`}
+      </section><section class="card stack"><h2>Данни</h2>
       <p class="note">Данните се пазят само на това устройство и не се прехвърлят на другите.</p>
-      <div class="actions"><button class="link" data-a="sample" data-k="sm">Върни примерните данни</button><button class="link bad" data-a="clear" data-k="cl">Изчисти всичко</button></div></div>`;
+      <div class="actions"><button class="link" data-a="sample" data-k="sm">Върни примерните данни</button><button class="link bad" data-a="clear" data-k="cl">Изчисти всичко</button></div></section></div>`;
   },
 
   add() {
     return `<div class="page">${BACK}<h1>Нова партида</h1>
-      <div class="types">${Object.entries(KINDS).map(([id, [label, d]]) => `<button data-a="kind" data-v="${id}" data-k="t${id}" aria-pressed="${form.kind === id}">${svg(d)}${label}</button>`).join('')}</div>
+      <div class="types">${Object.entries(KINDS).map(([id, [label]]) => `<button data-a="kind" data-v="${id}" data-k="t${id}" aria-pressed="${form.kind === id}">${icon(id)}${label}</button>`).join('')}</div>
       ${field('name', 'Име (по желание)', `maxlength="30" placeholder="Например: Ток вила"`)}
       ${field('amt', 'Сума в евро', 'inputmode="decimal" placeholder="0,00"')}${field('due', 'Срок за плащане', 'type="date"')}
       <p class="note">Сумата и срокът могат да се добавят и по-късно.</p></div>
@@ -219,7 +228,9 @@ function render(fresh) {
   const key = document.activeElement && document.activeElement.dataset.k, y = view.scrollTop;
   view.innerHTML = html;
   app.className = TABS.some(([id]) => id === ui.screen) ? '' : 'sub';
-  nav.innerHTML = TABS.map(([id, label, d]) => `<button data-a="tab" data-v="${id}" data-k="n${id}" ${ui.screen === id ? 'aria-current="page"' : ''}>${svg(d)}${label}</button>`).join('');
+  const items = TABS.map(([id, label, d]) => `<button data-a="tab" data-v="${id}" data-k="n${id}" ${ui.screen === id ? 'aria-current="page"' : ''}>${svg(d)}${label}</button>`);
+  items.splice(2, 0, `<button class="plus" data-a="add" data-k="nadd" aria-label="Добави партида"><span>${svg('M12 5v14M5 12h14')}</span><em>Добави</em></button>`);
+  nav.innerHTML = items.join('');
   view.scrollTop = fresh ? 0 : y;
   const el = key && document.querySelector(`[data-k="${key}"]`);
   if (el) el.focus({ preventScroll: true });
@@ -305,7 +316,7 @@ document.addEventListener('click', (e) => { const el = e.target.closest('[data-a
 document.addEventListener('change', (e) => { const el = e.target.closest('[data-c]'); if (el) { changes[el.dataset.c](el.dataset.v, el.checked); save(); render(); } });
 document.addEventListener('input', (e) => { const f = e.target.dataset.f; if (f) form[f] = e.target.value; });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.f) { const b = view.querySelector('.bar .btn'); if (b) b.click(); } });
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installer = e; if (ui.screen === 'acc') render(); });
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installer = e; if (ui.screen === 'more') render(); });
 addEventListener('appinstalled', () => { installer = null; render(); });
 addEventListener('storage', (e) => { if (e.key === KEY && !busy) { data = load(); if (!['add', 'edit'].includes(ui.screen)) render(); } });
 let seenDay = shift(0);
