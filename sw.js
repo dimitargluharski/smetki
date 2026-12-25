@@ -1,25 +1,16 @@
-// Първо мрежата, за да идват новите версии; без връзка се ползва запазеното копие.
-const CACHE = 'smetki-2';
-const FILES = ['./', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
-self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
+// Страницата идва от мрежата, за да е винаги нова; без връзка се ползва запазеното копие.
+const CACHE = 'smetki-fd2b244de1e0';
+const FILES = ["_expo/static/js/web/entry-36e6de38215dac9804b9dad04a606993.js","assets/node_modules/@expo-google-fonts/onest/400Regular/Onest_400Regular.9ffa35aad4420e1672a817e53f3e10dc.ttf","assets/node_modules/@expo-google-fonts/onest/500Medium/Onest_500Medium.9a6782f3af49bd8f64aa1f61575585fb.ttf","assets/node_modules/@expo-google-fonts/onest/600SemiBold/Onest_600SemiBold.fbdb0bdb189d1e102d0f37e09f6242e5.ttf","assets/node_modules/@expo-google-fonts/onest/700Bold/Onest_700Bold.9374e82620e18946ef9cfcbfa0e46489.ttf","assets/node_modules/expo-router/assets/arrow_down.017bc6ba3fc25503e5eb5e53826d48a8.png","assets/node_modules/expo-router/assets/error.d1ea1496f9057eb392d5bbf3732a61b7.png","assets/node_modules/expo-router/assets/file.19eeb73b9593a38f8e9f418337fc7d10.png","assets/node_modules/expo-router/assets/forward.d8b800c443b8972542883e0b9de2bdc6.png","assets/node_modules/expo-router/assets/pkg.ab19f4cbc543357183a20571f68380a3.png","assets/node_modules/expo-router/assets/react-navigation/elements/back-icon-mask.0a328cd9c1afd0afe8e3b1ec5165b1b4.png","assets/node_modules/expo-router/assets/react-navigation/elements/back-icon.35ba0eaec5a4f5ed12ca16fabeae451d.png","assets/node_modules/expo-router/assets/react-navigation/elements/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55.png","assets/node_modules/expo-router/assets/react-navigation/elements/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@2x.png","assets/node_modules/expo-router/assets/react-navigation/elements/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@3x.png","assets/node_modules/expo-router/assets/react-navigation/elements/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@4x.png","assets/node_modules/expo-router/assets/react-navigation/elements/close-icon.808e1b1b9b53114ec2838071a7e6daa7.png","assets/node_modules/expo-router/assets/react-navigation/elements/close-icon.808e1b1b9b53114ec2838071a7e6daa7@2x.png","assets/node_modules/expo-router/assets/react-navigation/elements/close-icon.808e1b1b9b53114ec2838071a7e6daa7@3x.png","assets/node_modules/expo-router/assets/react-navigation/elements/close-icon.808e1b1b9b53114ec2838071a7e6daa7@4x.png","assets/node_modules/expo-router/assets/react-navigation/elements/search-icon.286d67d3f74808a60a78d3ebf1a5fb57.png","assets/node_modules/expo-router/assets/sitemap.412dd9275b6b48ad28f5e3d81bb1f626.png","assets/node_modules/expo-router/assets/unmatched.20e71bdf79e3a97bf55fd9e164041578.png","favicon.ico","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","./","manifest.webmanifest","register.js"];
+self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys()
   .then((ks) => Promise.all(ks.filter((k) => k.startsWith('smetki-') && k !== CACHE).map((k) => caches.delete(k))))
   .then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
-  const url = new URL(e.request.url);
-  const font = /^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
-  if (e.request.method !== 'GET' || (url.origin !== location.origin && !font)) return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith((async () => {
-    const cache = await caches.open(CACHE), old = await cache.match(e.request);
-    if (font && old) return old;
-    try {
-      const res = await fetch(e.request);
-      if (res.ok) e.waitUntil(cache.put(e.request, res.clone()));
-      return res;
-    } catch (err) {
-      const shell = e.request.mode === 'navigate' && await cache.match('./');
-      if (old || shell) return old || shell;
-      throw err;
-    }
+    const cache = await caches.open(CACHE);
+    if (e.request.mode !== 'navigate') return (await cache.match(e.request)) || fetch(e.request);
+    try { const res = await fetch('./', { cache: 'no-cache', signal: AbortSignal.timeout(5000) }); if (res.ok) return res; } catch { /* без връзка */ }
+    return (await cache.match('./')) || Response.error();
   })());
 });
