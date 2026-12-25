@@ -93,7 +93,21 @@ b { font-weight: 600; }
 .done .btn { margin-top: auto; }
 .done .link { text-align: center; }
 
-.month > .pair { font-weight: 700; padding: 0 0 10px; }
+.month { padding: 0 16px; }
+.month summary { display: flex; align-items: center; gap: 12px; min-height: 76px; cursor: pointer; list-style: none; border-radius: 18px; }
+.month summary::-webkit-details-marker { display: none; }
+.month summary:focus-visible { outline: 3px solid #f2b705; }
+.month strong { font-size: 19px; white-space: nowrap; }
+.month .chev { width: 20px; color: var(--soft); transition: transform .2s; }
+.month[open] .chev { transform: rotate(180deg); }
+.paid { display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+dl { margin: 6px 0 0; font-size: 14px; }
+dl div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+dt { color: var(--soft); }
+dd { margin: 0; text-align: right; }
+.group { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 8px; font-weight: 600; }
+.group + .row { border-top: 1px solid var(--line); }
+h3 { margin: 0; font-size: 15px; }
 .types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .types button { height: 92px; border-radius: 16px; background: #fff; border: 2px solid transparent; box-shadow: 0 1px 3px #15181e14; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; }
 .types [aria-pressed=true] { border-color: var(--teal); background: var(--tint); }
@@ -123,3 +137,4 @@ b { font-weight: 600; }
   .done .btn { margin-top: 12px; }
   #toast { bottom: 24px; }
 }
+@media (prefers-reduced-motion: reduce) { .month .chev { transition: none; } }

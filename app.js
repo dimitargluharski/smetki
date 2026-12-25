@@ -12,7 +12,10 @@ const KINDS = {
   phone: ['Телефон', 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2', '#0a7f80'],
   home: ['Вход', 'M4 21V10l8-6 8 6v11zM10 21v-6h4v6', '#56607a'],
   guard: ['Охрана', 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4', '#3f51b5'],
-  tax: ['Данъци', 'M4 20h16M5 9h14L12 4zM7 9v8M12 9v8M17 9v8', '#a0366f']
+  tax: ['Данъци', 'M4 20h16M5 9h14L12 4zM7 9v8M12 9v8M17 9v8', '#a0366f'],
+  loan: ['Кредит', 'M3 7h18v11H3zM3 11h18M7 15h4', '#1f6f4a'],
+  cover: ['Застраховка', 'M12 4a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9zM12 13v5a2 2 0 0 0 4 0', '#a8481c'],
+  other: ['Друго', 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5', '#4a5468']
 };
 const TABS = [ // „+“ стои след втория раздел
   ['home', 'Сметки', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'],
@@ -42,25 +45,30 @@ const BACK = `<button class="back" data-a="back" data-k="back" aria-label="На�
 function sample() {
   const now = new Date();
   const past = (vals) => vals.map((v, i) => ({ due: iso(new Date(now.getFullYear(), now.getMonth() - vals.length + i, 20)), amt: v * 100 }));
-  const acc = (id, name, client, amt, due, vals, lines, more) => ({ id, kind: id, name, client, auto: false, past: past(vals), bill: { amt, due: shift(due), lines, paid: null }, ...more });
-  const phone = acc('phone', 'Мобилен телефон', '555 0142', 2150, 4, [19, 24, 19, 19, 20], [['Месечен план', 1850], ['Извън пакета', 300]], { auto: true });
+  const acc = (id, name, client, amt, due, issued, vals, lines, more) => ({ id, kind: id, name, client, auto: false, past: past(vals), bill: { amt, due: shift(due), issued: issued === null ? '' : shift(issued), lines, paid: null }, ...more });
+  const phone = acc('phone', 'Мобилен телефон', '555 0142', 2150, 4, -11, [19, 24, 19, 19, 20], [['Месечен план', 1850], ['Извън пакета', 300]], { auto: true });
   phone.bill.paid = shift(0);
+  const loan = acc('loan', 'Потребителски кредит', '0218 440', 24530, 7, null, [245, 245, 245, 245, 245], [['Главница', 19820], ['Лихва', 4710]]);
+  loan.bill.note = 'Вноска 14 от 36';
+  // платено преди k месеца, на ден d
+  const old = (k, d, kind, name, amt) => ({ kind, name, amt, on: iso(new Date(now.getFullYear(), now.getMonth() - k, d)), due: iso(new Date(now.getFullYear(), now.getMonth() - k, d + 3)), method: 'card' });
   return {
     balance: 12000, method: 'card', off: {},
     accounts: [
-      acc('heat', 'Парно и топла вода', '3300 418 72', 8715, -3, [21, 20, 24, 38, 71], [['Отопление', 5230], ['Топла вода', 2765], ['Дялово разпределение', 720]]),
-      acc('power', 'Електричество', '1200 755 31', 6438, 3, [52, 55, 41, 43, 57], [['Дневна енергия', 3820], ['Нощна енергия', 945], ['Мрежови услуги', 1673]]),
-      acc('home', 'Такса вход', 'ап. 14', 1500, 6, [15, 15, 15, 15, 15], [['Почистване', 800], ['Асансьор и осветление', 400], ['Фонд ремонт', 300]]),
-      acc('water', 'Вода', '7041 226 09', 1892, 10, [23, 25, 20, 18, 17], [['Доставяне', 984], ['Отвеждане и пречистване', 593], ['ДДС', 315]]),
-      acc('net', 'Интернет и телевизия', '5580 104 66', 1499, 11, [15, 15, 15, 15, 15], [['Интернет', 1099], ['Телевизия', 400]]),
+      acc('heat', 'Парно и топла вода', '3300 418 72', 8715, -3, -18, [21, 20, 24, 38, 71], [['Отопление', 5230], ['Топла вода', 2765], ['Дялово разпределение', 720]]),
+      acc('power', 'Електричество', '1200 755 31', 6438, 3, -12, [52, 55, 41, 43, 57], [['Дневна енергия', 3820], ['Нощна енергия', 945], ['Мрежови услуги', 1673]]),
+      acc('home', 'Такса вход', 'ап. 14', 1500, 6, -24, [15, 15, 15, 15, 15], [['Почистване', 800], ['Асансьор и осветление', 400], ['Фонд ремонт', 300]]),
+      acc('water', 'Вода', '7041 226 09', 1892, 10, -5, [23, 25, 20, 18, 17], [['Доставяне', 984], ['Отвеждане и пречистване', 593], ['ДДС', 315]]),
+      acc('net', 'Интернет и телевизия', '5580 104 66', 1499, 11, -4, [15, 15, 15, 15, 15], [['Интернет', 1099], ['Телевизия', 400]]),
+      loan,
       phone
     ],
     hist: [
-      { kind: 'phone', name: 'Мобилен телефон', on: shift(0), amt: 2150 },
-      { kind: 'net', name: 'Интернет и телевизия', on: shift(-31), amt: 1499 },
-      { kind: 'water', name: 'Вода', on: shift(-32), amt: 1704 },
-      { kind: 'power', name: 'Електричество', on: shift(-34), amt: 5712 },
-      { kind: 'heat', name: 'Парно и топла вода', on: shift(-36), amt: 7120 }
+      { kind: 'phone', name: 'Мобилен телефон', on: shift(0), amt: 2150, due: phone.bill.due, issued: phone.bill.issued, lines: phone.bill.lines, method: 'card' },
+      old(1, 27, 'loan', 'Потребителски кредит', 24530), old(1, 26, 'power', 'Електричество', 5712), old(1, 24, 'net', 'Интернет и телевизия', 1499),
+      old(1, 23, 'water', 'Вода', 1704), old(1, 20, 'heat', 'Парно и топла вода', 7120), old(1, 20, 'phone', 'Мобилен телефон', 1990),
+      old(2, 27, 'loan', 'Потребителски кредит', 24530), old(2, 26, 'power', 'Електричество', 4290), old(2, 24, 'net', 'Интернет и телевизия', 1499),
+      old(2, 22, 'water', 'Вода', 1811), old(2, 20, 'heat', 'Парно и топла вода', 3785), old(2, 19, 'phone', 'Мобилен телефон', 1850)
     ]
   };
 }
@@ -106,6 +114,10 @@ function dueText(a) {
   if (n < 0) return 'Просрочена с ' + many(-n, 'ден', 'дни');
   return (n === 0 ? 'Днес е последният ден' : n === 1 ? 'До утре' : 'До ' + niceDate(a.bill.due)) + (a.auto ? ', автоматично' : '');
 }
+function issuedText(b) {
+  return [b.note, b.issued ? 'Фактура от ' + niceDate(b.issued) : ''].filter(Boolean).map(esc).join(', ');
+}
+const openMonths = new Set(); // разгънатите месеци в историята
 const screens = {
   home() {
     const due = dueList(), sel = picked(), rest = data.accounts.filter((a) => !unpaid(a));
@@ -113,6 +125,13 @@ const screens = {
     const paid = total(data.hist.filter((h) => h.on.startsWith(month)).map((h) => h.amt)), left = amount(due);
     const pct = paid + left ? Math.floor(paid / (paid + left) * 100) : 0;
     const share = (a) => Math.max(2, Math.round(a.bill.amt / left * 100));
+    const groups = [
+      ['Просрочени', due.filter((a) => daysLeft(a.bill.due) < 0)],
+      ['До 7 дни', due.filter((a) => daysLeft(a.bill.due) >= 0 && daysLeft(a.bill.due) <= 7)],
+      ['По-късно', due.filter((a) => daysLeft(a.bill.due) > 7)]
+    ].filter(([, xs]) => xs.length);
+    const dueRow = (a) => `<div class="row"><label><input type="checkbox" data-c="pick" data-v="${a.id}" data-k="c${a.id}" ${data.off[a.id] ? '' : 'checked'} aria-label="Избери ${esc(a.name)}"></label>
+      <button data-a="open" data-v="${a.id}" data-k="r${a.id}">${icon(a.kind)}<span class="grow"><span class="line"><b>${esc(a.name)}</b><span class="sum">${eur(a.bill.amt)}</span></span>${meter(a.kind, share(a))}<small class="${daysLeft(a.bill.due) < 0 ? 'bad' : ''}">${dueText(a)}</small>${issuedText(a.bill) ? `<small>${issuedText(a.bill)}</small>` : ''}</span></button></div>`;
     return `<div class="page home"><h1>Сметки</h1><p class="note">${name[0].toUpperCase() + name.slice(1)} ${month.slice(0, 4)}</p>
       <section class="card overview">
         <div><small>Платени</small><strong>${eur(paid)}</strong><small>този месец</small></div>
@@ -120,8 +139,7 @@ const screens = {
         <div class="right"><small>Остават</small><strong class="teal">${eur(left)}</strong><small>${many(due.length, 'сметка', 'сметки')}</small></div>
       </section>
       ${due.length ? `<div class="head"><h2>За плащане</h2><button class="link" data-a="all" data-k="all">${sel.length === due.length ? 'Махни всички' : 'Избери всички'}</button></div>
-      <section class="card">${due.map((a) => `<div class="row"><label><input type="checkbox" data-c="pick" data-v="${a.id}" data-k="c${a.id}" ${data.off[a.id] ? '' : 'checked'} aria-label="Избери ${esc(a.name)}"></label>
-        <button data-a="open" data-v="${a.id}" data-k="r${a.id}">${icon(a.kind)}<span class="grow"><span class="line"><b>${esc(a.name)}</b><span class="sum">${eur(a.bill.amt)}</span></span>${meter(a.kind, share(a))}<small class="${daysLeft(a.bill.due) < 0 ? 'bad' : ''}">${dueText(a)}</small></span></button></div>`).join('')}</section>
+      ${groups.map(([title, xs]) => `<section class="card"><div class="group"><h3>${title}</h3><span>${eur(amount(xs))}</span></div>${xs.map(dueRow).join('')}</section>`).join('')}
       <p class="note">Лентата показва дела от общата сума. Демонстрация: приложението не превежда пари.</p>` : ''}
       ${rest.length ? `<div class="head"><h2>Без задължения</h2></div><section class="card">${rest.map((a) => `<div class="row"><button data-a="open" data-v="${a.id}" data-k="r${a.id}">${icon(a.kind)}<span class="grow"><b>${esc(a.name)}</b><small>${a.bill ? 'Платена на ' + niceDate(a.bill.paid) : 'Още няма въведена сметка'}</small></span>${svg('M9 5l7 7-7 7', 'go')}</button></div>`).join('')}</section>` : ''}
       ${data.accounts.length ? '' : '<section class="card empty"><h2>Добави първата си партида</h2><p class="note">Избери вида, после въведи сумата и срока.</p><button class="btn" data-a="add" data-k="add">Добави партида</button></section>'}
@@ -137,7 +155,7 @@ const screens = {
     const top = Math.max(1, ...bars.map((x) => x.amt));
     const status = !b ? 'Още няма въведена сметка' : b.paid ? 'Платена на ' + niceDate(b.paid) : dueText(a);
     return `<div class="page">${BACK}
-      <header class="card hero">${icon(a.kind)}<div class="grow"><h1>${esc(a.name)}</h1><div class="big">${eur(b ? b.amt : 0)}</div><p class="${unpaid(a) && daysLeft(b.due) < 0 ? 'bad' : 'note'}">${status}</p></div></header>
+      <header class="card hero">${icon(a.kind)}<div class="grow"><h1>${esc(a.name)}</h1><div class="big">${eur(b ? b.amt : 0)}</div><p class="${unpaid(a) && daysLeft(b.due) < 0 ? 'bad' : 'note'}">${status}</p>${b && issuedText(b) ? `<p class="note">${issuedText(b)}</p>` : ''}</div></header>
       ${bars.length > 1 ? `<section class="card"><h2>По месеци</h2><div class="bars">${bars.map((x) => `<div><b>${Math.round(x.amt / 100)}</b><i style="height:${Math.max(2, Math.round(x.amt / top * 96))}px;background:${KINDS[a.kind][2]}"></i>${MONTHS[day(x.due).getMonth()].slice(0, 3)}</div>`).join('')}</div><p class="note" style="margin-top:8px">Стойности в евро</p></section>` : ''}
       ${b && b.lines && b.lines.length ? `<section class="card"><h2>Какво плащаш</h2>${b.lines.map(([l, c]) => `<div class="pair"><span>${esc(l)}</span><span class="sum">${eur(c)}</span></div>`).join('')}</section>` : ''}
       <label class="card auto"><span class="grow"><b>Автоматично плащане</b><small>Само отбелязва партидата. В тази версия нищо не се плаща само.</small></span><input type="checkbox" data-c="auto" data-v="${a.id}" data-k="auto" ${a.auto ? 'checked' : ''}></label>
@@ -173,10 +191,12 @@ const screens = {
   hist() {
     const groups = {};
     [...data.hist].sort((a, b) => b.on.localeCompare(a.on)).forEach((h) => (groups[h.on.slice(0, 7)] ||= []).push(h));
+    const fact = (label, value) => value ? `<div><dt>${label}</dt><dd>${value}</dd></div>` : '';
+    const item = (h) => `<div class="paid">${icon(h.kind)}<div class="grow"><div class="line"><b>${esc(h.name)}</b><span class="sum">${eur(h.amt)}</span></div>
+      <dl>${fact('Платена', niceDate(h.on))}${fact('Срок', h.due && niceDate(h.due))}${fact('Фактура от', h.issued && niceDate(h.issued))}${fact('Начин', { card: 'примерна карта', bank: 'примерна сметка' }[h.method])}${(h.lines || []).map(([l, c]) => fact(esc(l), eur(c))).join('')}</dl></div></div>`;
     return `<div class="page"><h1>История</h1>${Object.entries(groups).map(([ym, xs]) => {
       const name = MONTHS[+ym.slice(5) - 1];
-      return `<section class="card month"><div class="pair"><h2>${name[0].toUpperCase() + name.slice(1)} ${ym.slice(0, 4)}</h2><span>${eur(total(xs.map((x) => x.amt)))}</span></div>
-      ${xs.map((h) => `<div class="row"><div class="item">${icon(h.kind)}<span class="grow"><b>${esc(h.name)}</b><small>${niceDate(h.on)}</small></span><span class="sum">${eur(h.amt)}</span></div></div>`).join('')}</section>`;
+      return `<details class="card month" data-m="${ym}" ${openMonths.has(ym) ? 'open' : ''}><summary data-k="m${ym}"><span class="grow"><b>${name[0].toUpperCase() + name.slice(1)} ${ym.slice(0, 4)}</b><small>${many(xs.length, 'платена сметка', 'платени сметки')}</small></span><strong>${eur(total(xs.map((x) => x.amt)))}</strong>${svg('M6 9l6 6 6-6', 'chev')}</summary>${xs.map(item).join('')}</details>`;
     }).join('') || '<p class="note">Платените сметки ще се подреждат тук по месеци.</p>'}</div>`;
   },
 
@@ -202,7 +222,7 @@ const screens = {
     return `<div class="page">${BACK}<h1>Нова партида</h1>
       <div class="types">${Object.entries(KINDS).map(([id, [label]]) => `<button data-a="kind" data-v="${id}" data-k="t${id}" aria-pressed="${form.kind === id}">${icon(id)}${label}</button>`).join('')}</div>
       ${field('name', 'Име (по желание)', `maxlength="30" placeholder="Например: Ток вила"`)}
-      ${field('amt', 'Сума в евро', 'inputmode="decimal" placeholder="0,00"')}${field('due', 'Срок за плащане', 'type="date"')}
+      ${field('amt', 'Сума в евро', 'inputmode="decimal" placeholder="0,00"')}${field('due', 'Срок за плащане', 'type="date"')}${field('issued', 'Дата на фактурата (по желание)', 'type="date"')}
       <p class="note">Сумата и срокът могат да се добавят и по-късно.</p></div>
       <div class="bar"><button class="btn" data-a="saveNew" data-k="ok">Добави</button></div>`;
   },
@@ -211,7 +231,7 @@ const screens = {
     const a = find(ui.id);
     if (!a) return null;
     return `<div class="page">${BACK}<h1>${esc(a.name)}</h1>
-      ${field('amt', 'Сума в евро', 'inputmode="decimal" placeholder="0,00"')}${field('due', 'Срок за плащане', 'type="date"')}</div>
+      ${field('amt', 'Сума в евро', 'inputmode="decimal" placeholder="0,00"')}${field('due', 'Срок за плащане', 'type="date"')}${field('issued', 'Дата на фактурата (по желание)', 'type="date"')}</div>
       <div class="bar"><button class="btn" data-a="saveBill" data-k="ok">Запази</button></div>`;
   }
 };
@@ -252,13 +272,14 @@ function change(text, fn) { // промяна, която може да се в�
 
 /* ---------- проверка на въведеното ---------- */
 function parseBill(optional) {
-  const amt = (form.amt || '').trim(), due = form.due || '';
-  if (optional && !amt && !due) return { bill: null };
+  const amt = (form.amt || '').trim(), due = form.due || '', issued = form.issued || '';
+  if (optional && !amt && !due && !issued) return { bill: null };
   const err = {};
   if (!/^\d{1,5}([.,]\d{1,2})?$/.test(amt) || !parseFloat(amt.replace(',', '.'))) err.amt = 'Въведи сума, например 64,38.';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) err.due = 'Избери дата.';
+  if (issued && due && issued > due) err.issued = 'Фактурата не може да е след срока.';
   if (Object.keys(err).length) return { err };
-  return { bill: { amt: Math.round(parseFloat(amt.replace(',', '.')) * 100), due, lines: [], paid: null } };
+  return { bill: { amt: Math.round(parseFloat(amt.replace(',', '.')) * 100), due, issued, lines: [], paid: null } };
 }
 
 /* ---------- действия ---------- */
@@ -278,20 +299,20 @@ const actions = {
       busy = false;
       const cart = ui.cart.map(find).filter((a) => a && unpaid(a)), now = new Date(), sum = amount(cart);
       if (data.method === 'bank') data.balance -= sum;
-      cart.forEach((a) => { a.bill.paid = iso(now); data.hist.push({ kind: a.kind, name: a.name, on: iso(now), amt: a.bill.amt }); });
+      cart.forEach((a) => { a.bill.paid = iso(now); data.hist.push({ kind: a.kind, name: a.name, on: iso(now), amt: a.bill.amt, due: a.bill.due, issued: a.bill.issued, lines: a.bill.lines, method: data.method }); });
       receipt = { sum, meta: `${niceDate(iso(now))}, ${pad(now.getHours())}:${pad(now.getMinutes())}, ${data.method === 'bank' ? 'от примерна сметка' : 'с примерна карта'}`, items: cart.map((a) => ({ name: a.name, amt: a.bill.amt })) };
       save(); go('done', {}, true);
     }, 1000);
   },
   edit: (id) => {
     const a = find(id), old = unpaid(a) ? a.bill : null;
-    form = { amt: old ? (old.amt / 100).toFixed(2).replace('.', ',') : '', due: old ? old.due : '' };
+    form = { amt: old ? (old.amt / 100).toFixed(2).replace('.', ',') : '', due: old ? old.due : '', issued: old ? old.issued || '' : '' };
     go('edit', { id });
   },
   saveBill: () => {
     const r = parseBill(false), a = find(ui.id);
     if (r.err) { form.err = r.err; return render(); }
-    if (unpaid(a)) { if (a.bill.amt === r.bill.amt) r.bill.lines = a.bill.lines; }
+    if (unpaid(a)) { r.bill.note = a.bill.note; if (a.bill.amt === r.bill.amt) r.bill.lines = a.bill.lines; }
     else if (a.bill) a.past = [...a.past, { due: a.bill.due, amt: a.bill.amt }].slice(-11);
     a.bill = r.bill; delete data.off[a.id]; save(); history.back();
   },
@@ -314,6 +335,7 @@ const changes = {
 };
 document.addEventListener('click', (e) => { const el = e.target.closest('[data-a]'); if (el && !el.disabled) actions[el.dataset.a](el.dataset.v); });
 document.addEventListener('change', (e) => { const el = e.target.closest('[data-c]'); if (el) { changes[el.dataset.c](el.dataset.v, el.checked); save(); render(); } });
+document.addEventListener('toggle', (e) => { const m = e.target.dataset && e.target.dataset.m; if (m) openMonths[e.target.open ? 'add' : 'delete'](m); }, true);
 document.addEventListener('input', (e) => { const f = e.target.dataset.f; if (f) form[f] = e.target.value; });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.f) { const b = view.querySelector('.bar .btn'); if (b) b.click(); } });
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installer = e; if (ui.screen === 'more') render(); });
